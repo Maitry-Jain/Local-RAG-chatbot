@@ -4,12 +4,13 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_ollama import OllamaEmbeddings
 from langchain_chroma import Chroma
 
+OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+
 class VectorStoreManager:
     def __init__(self, docs_dir="./documents", persist_dir="./chroma_db"):
         self.docs_dir = docs_dir
         self.persist_dir = persist_dir
-        # Initialize Ollama embeddings
-        self.embeddings = OllamaEmbeddings(model="mxbai-embed-large:latest")
+        self.embeddings = OllamaEmbeddings(model="mxbai-embed-large:latest", base_url=OLLAMA_BASE_URL)
 
     def load_and_chunk_docs(self):
         """Loads PDFs from directory and splits them into manageable chunks with metadata."""
@@ -24,8 +25,6 @@ class VectorStoreManager:
         if not docs:
             print(f" No PDFs found in '{self.docs_dir}'.")
             return []
-
-        # Split text while keeping track of source files and page numbers
         text_splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200)
         chunks = text_splitter.split_documents(docs)
         print(f" Successfully processed {len(docs)} documents into {len(chunks)} chunks.")
@@ -81,8 +80,7 @@ class VectorStoreManager:
             else:
                 vector_store = self._rebuild_from_scratch()
 
-        self.vector_store = vector_store  # kept for direct score-based queries
-
+        self.vector_store = vector_store 
         if score_threshold is not None:
             return vector_store.as_retriever(
                 search_type="similarity_score_threshold",

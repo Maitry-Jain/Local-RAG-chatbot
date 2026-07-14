@@ -19,11 +19,6 @@ DOCS_DIR = "./documents"
 
 st.set_page_config(page_title="Chat With Your Documents", page_icon="", layout="wide")
 
-
-# ---------------------------------------------------------------------------
-# Chain building / caching
-# ---------------------------------------------------------------------------
-
 def load_chain(force_reindex: bool = False, score_threshold: float = None):
     """Builds (or rebuilds) the retriever + RAG chain."""
     manager = VectorStoreManager(docs_dir=DOCS_DIR)
@@ -53,21 +48,11 @@ def get_sources_for_display(context_docs, answer: str):
             sources.append({"filename": filename, "page": page})
     return sources
 
-
-# ---------------------------------------------------------------------------
-# Session state
-# ---------------------------------------------------------------------------
-
 if "messages" not in st.session_state:
-    st.session_state.messages = []  # list of {role, content, sources}
+    st.session_state.messages = [] 
 
 if "chain" not in st.session_state:
     st.session_state.chain = None
-
-
-# ---------------------------------------------------------------------------
-# Sidebar — document management
-# ---------------------------------------------------------------------------
 
 with st.sidebar:
     st.header(" Documents")
@@ -78,7 +63,7 @@ with st.sidebar:
     if existing_pdfs:
         st.caption(f"{len(existing_pdfs)} PDF(s) in `{DOCS_DIR}`:")
         for f in existing_pdfs:
-            st.text(f"• {f}")
+            st.text(f" {f}")
     else:
         st.caption(f"No PDFs in `{DOCS_DIR}` yet.")
 
@@ -90,9 +75,6 @@ with st.sidebar:
         st.session_state.processed_uploads = set()
 
     if uploaded_files:
-        # file_uploader keeps returning the same files on every rerun until the
-        # user removes them from the widget, so only act on ones we haven't
-        # saved yet — otherwise st.rerun() below loops forever.
         new_files = [
             uf for uf in uploaded_files
             if uf.name not in st.session_state.processed_uploads
@@ -107,11 +89,6 @@ with st.sidebar:
             st.rerun()
 
     st.divider()
-
-    # The right cutoff depends on your embedding model — there's no universal
-    # number. Start at 0.0 (off), ask a question you know your docs DON'T
-    # cover, and if it still shows sources, raise this until it correctly
-    # says "not found" without also cutting off genuinely relevant answers.
     use_threshold = st.checkbox("Filter irrelevant sources", value=False)
     score_threshold = st.slider(
         "Relevance cutoff", 0.0, 1.0, 0.5, 0.05,
@@ -139,10 +116,6 @@ with st.sidebar:
     )
 
 
-# ---------------------------------------------------------------------------
-# Load chain on first run
-# ---------------------------------------------------------------------------
-
 if st.session_state.chain is None:
     with st.spinner("Loading vector store and building RAG chain..."):
         try:
@@ -152,12 +125,7 @@ if st.session_state.chain is None:
             st.stop()
 
 
-# ---------------------------------------------------------------------------
-# Main chat UI
-# ---------------------------------------------------------------------------
-
 st.title(" Chat With Your Documents")
-st.caption("Local RAG chatbot powered by Ollama + ChromaDB + LangChain")
 
 for msg in st.session_state.messages:
     with st.chat_message(msg["role"]):
@@ -167,7 +135,7 @@ for msg in st.session_state.messages:
                 for s in msg["sources"]:
                     st.markdown(f"- **{s['filename']}** (Page {s['page']})")
 
-query = st.chat_input("Ask a question about your documents...")
+query = st.chat_input("Type a question..")
 
 if query:
     st.session_state.messages.append({"role": "user", "content": query, "sources": None})
